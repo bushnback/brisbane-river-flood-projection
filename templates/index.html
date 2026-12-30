@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brisbane River Height Prediction</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            padding-top: 2rem;
+            background-color: #f5f7fa;
+        }
+        .prediction-card {
+            transition: all 0.3s ease;
+        }
+        .prediction-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            font-weight: bold;
+        }
+        .no-flooding { background-color: #d1e7dd; }
+        .minor-flooding { background-color: #fff3cd; }
+        .moderate-flooding { background-color: #ffe5d0; }
+        .major-flooding { background-color: #f8d7da; }
+        .gauge-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+        .gauge-bar {
+            position: absolute;
+            bottom: 0;
+            width: 100px;
+            background-color: #0d6efd;
+            transition: height 1s ease-in-out;
+            border-radius: 5px 5px 0 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .gauge-marker {
+            position: absolute;
+            width: 120px;
+            height: 2px;
+            background-color: #dc3545;
+            left: 50%;
+            transform: translateX(-60px);
+        }
+        .gauge-label {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-60px);
+            margin-left: -40px;
+            font-weight: bold;
+        }
+        .no-flooding {
+            background-color: #20c997;
+            color: white;
+        }
+        .minor-flooding {
+            background-color: #ffc107;
+            color: black;
+        }
+        .moderate-flooding {
+            background-color: #fd7e14;
+            color: white;
+        }
+        .major-flooding {
+            background-color: #dc3545;
+            color: white;
+        }
+        .table-orange {
+            background-color: #fd7e14;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12 text-center">
+                <h1 class="display-4">Brisbane River Height Prediction</h1>
+                <p class="lead">Enter upstream conditions to predict the Brisbane River height at the City gauge</p>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        Input Parameters
+                    </div>
+                    <div class="card-body">
+                        <form id="prediction-form">
+                            <div class="mb-3">
+                                <label for="rainfall_3day" class="form-label">Rainfall in last 3 days (mm)</label>
+                                <input type="number" class="form-control" id="rainfall_3day" name="rainfall_3day" value="0" min="0" max="1000" step="0.1">
+                            </div>
+                            <div class="mb-3">
+                                <label for="bremer_level" class="form-label">Bremer River Level (m)</label>
+                                <input type="number" class="form-control" id="bremer_level" name="bremer_level" value="0" min="0" max="20" step="0.1">
+                            </div>
+                            <div class="mb-3">
+                                <label for="savages_level" class="form-label">Savages Crossing Level (m)</label>
+                                <input type="number" class="form-control" id="savages_level" name="savages_level" value="0" min="0" max="30" step="0.1">
+                            </div>
+                            <div class="mb-3">
+                                <label for="wivenhoe_level" class="form-label">Wivenhoe Dam Level (% capacity)</label>
+                                <input type="number" class="form-control" id="wivenhoe_level" name="wivenhoe_level" value="75" min="0" max="200" step="0.1">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Predict River Height</button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Tributary Flood Classification Reference -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-info text-white">
+                        Tributary Flood Classification Reference
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Flood Category</th>
+                                        <th>Bremer River</th>
+                                        <th>Savages Crossing</th>
+                                        <th>Lockyer Creek</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="table-success">
+                                        <td>No Flooding</td>
+                                        <td>Below 5.00m</td>
+                                        <td>Below 9.00m</td>
+                                        <td>Below 10.50m</td>
+                                    </tr>
+                                    <tr class="table-warning">
+                                        <td>Minor Flooding</td>
+                                        <td>5.00m - 6.50m</td>
+                                        <td>9.00m - 16.00m</td>
+                                        <td>10.50m - 12.00m</td>
+                                    </tr>
+                                    <tr class="table-orange">
+                                        <td>Moderate Flooding</td>
+                                        <td>6.50m - 8.50m</td>
+                                        <td>16.00m - 21.00m</td>
+                                        <td>12.00m - 13.50m</td>
+                                    </tr>
+                                    <tr class="table-danger">
+                                        <td>Major Flooding</td>
+                                        <td>Above 8.50m</td>
+                                        <td>Above 21.00m</td>
+                                        <td>Above 13.50m</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card shadow-sm">
+                    <div class="card-header bg-info text-white">
+                        Flood Categories (Brisbane City Gauge)
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group">
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                No Flooding
+                                <span class="badge bg-success rounded-pill">Below 1.7m</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                Minor Flooding
+                                <span class="badge bg-warning rounded-pill">1.7m - 2.6m</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                Moderate Flooding
+                                <span class="badge bg-orange rounded-pill" style="background-color: #fd7e14;">2.6m - 3.5m</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                Major Flooding
+                                <span class="badge bg-danger rounded-pill">Above 3.5m</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div id="results-container" style="display: none;">
+                    <div class="gauge-container">
+                        <div class="gauge-marker" style="bottom: 60px;">
+                            <span class="gauge-label">Minor (1.7m)</span>
+                        </div>
+                        <div class="gauge-marker" style="bottom: 120px;">
+                            <span class="gauge-label">Moderate (2.6m)</span>
+                        </div>
+                        <div class="gauge-marker" style="bottom: 180px;">
+                            <span class="gauge-label">Major (3.5m)</span>
+                        </div>
+                        <div id="gauge-bar" class="gauge-bar" style="height: 0px;"></div>
+                    </div>
+                    
+                    <div id="predictions-container" class="row">
+                        <!-- Prediction cards will be inserted here -->
+                    </div>
+                </div>
+                
+                <div id="loading" style="display: none;" class="text-center my-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Calculating predictions...</p>
+                </div>
+                
+                <div id="error-container" class="alert alert-danger mt-3" style="display: none;">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('prediction-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Show loading indicator
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results-container').style.display = 'none';
+            document.getElementById('error-container').style.display = 'none';
+            
+            // Get form data
+            const formData = new FormData(this);
+            
+            // Send prediction request
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Hide loading indicator
+                document.getElementById('loading').style.display = 'none';
+                
+                if (data.error) {
+                    // Show error
+                    const errorContainer = document.getElementById('error-container');
+                    errorContainer.textContent = data.error;
+                    errorContainer.style.display = 'block';
+                    return;
+                }
+                
+                // Show results
+                document.getElementById('results-container').style.display = 'block';
+                
+                // Update gauge for linear regression prediction (most accurate)
+                const linearPrediction = data.predictions.linear_regression || 0;
+                const gaugeHeight = Math.min(linearPrediction * 50, 280); // Scale: 50px per meter, max 280px
+                const gaugeBar = document.getElementById('gauge-bar');
+                gaugeBar.style.height = gaugeHeight + 'px';
+                
+                // Set gauge color based on flood category
+                const linearCategory = data.flood_categories.linear_regression || 'No Flooding';
+                if (linearCategory === 'No Flooding') {
+                    gaugeBar.style.backgroundColor = '#20c997';
+                } else if (linearCategory === 'Minor Flooding') {
+                    gaugeBar.style.backgroundColor = '#ffc107';
+                } else if (linearCategory === 'Moderate Flooding') {
+                    gaugeBar.style.backgroundColor = '#fd7e14';
+                } else {
+                    gaugeBar.style.backgroundColor = '#dc3545';
+                }
+                
+                // Create prediction cards
+                const predictionsContainer = document.getElementById('predictions-container');
+                predictionsContainer.innerHTML = '';
+                
+                for (const [modelName, prediction] of Object.entries(data.predictions)) {
+                    const displayName = modelName.split('_').map(word => 
+                        word.charAt(0).toUpperCase() + word.slice(1)
+                    ).join(' ');
+                    
+                    const category = data.flood_categories[modelName] || 'Unknown';
+                    let categoryClass = '';
+                    
+                    if (category === 'No Flooding') {
+                        categoryClass = 'no-flooding';
+                    } else if (category === 'Minor Flooding') {
+                        categoryClass = 'minor-flooding';
+                    } else if (category === 'Moderate Flooding') {
+                        categoryClass = 'moderate-flooding';
+                    } else if (category === 'Major Flooding') {
+                        categoryClass = 'major-flooding';
+                    }
+                    
+                    const cardHtml = `
+                        <div class="col-md-12 mb-3">
+                            <div class="card prediction-card shadow-sm">
+                                <div class="card-header ${categoryClass}">
+                                    ${displayName}
+                                </div>
+                                <div class="card-body">
+                                    <h5 class="card-title">${prediction.height} meters</h5>
+                                    <p class="card-text">${category}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    predictionsContainer.innerHTML += cardHtml;
+                }
+            })
+            .catch(error => {
+                // Hide loading indicator
+                document.getElementById('loading').style.display = 'none';
+                
+                // Show error
+                const errorContainer = document.getElementById('error-container');
+                errorContainer.textContent = 'An error occurred: ' + error.message;
+                errorContainer.style.display = 'block';
+            });
+        });
+    </script>
+</body>
+</html>

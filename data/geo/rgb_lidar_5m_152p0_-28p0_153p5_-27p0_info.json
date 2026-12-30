@@ -1,0 +1,21 @@
+{
+  "dataset": "DEM_LiDAR_5m_2025",
+  "description": "LiDAR 5m DEM",
+  "bbox": {
+    "min_lat": -28.0,
+    "min_lon": 152.0,
+    "max_lat": -27.0,
+    "max_lon": 153.5
+  },
+  "files": {
+    "png": "data/geo/rgb_lidar_5m_152p0_-28p0_153p5_-27p0.png"
+  },
+  "resolution": {
+    "width": 24576,
+    "height": 24576
+  },
+  "scale": {
+    "x": 6.103515625e-05,
+    "y": 4.0690104166666664e-05
+  }
+}

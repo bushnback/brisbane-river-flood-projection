@@ -1,0 +1,510 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Brisbane Flood Visualization - Projection Manager{% endblock %}
+
+{% block nav_projections_active %}active{% endblock %}
+
+{% block nav_projections_active %}active{% endblock %}
+
+{% block page_css %}
+<style>
+.projection-section {
+    background-color: rgba(255, 255, 255, 0.9);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.info-icon {
+    color: #17a2b8;
+    cursor: pointer;
+}
+
+.form-label {
+    font-weight: 500;
+}
+
+.dem-selector {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #ced4da;
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+}
+
+.dem-item {
+    padding: 0.5rem;
+    cursor: pointer;
+    border-radius: 0.25rem;
+}
+
+.dem-item:hover {
+    background-color: #f8f9fa;
+}
+
+.dem-item.selected {
+    background-color: #e9ecef;
+}
+
+.processing-indicator {
+    display: none;
+    margin-top: 15px;
+}
+
+.projection-preview {
+    margin-top: 20px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 10px;
+    background-color: #f8f9fa;
+}
+
+.projection-preview img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 5px;
+}
+
+.projection-list {
+    margin-top: 20px;
+}
+
+.projection-card {
+    margin-bottom: 10px;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.projection-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.projection-header {
+    padding: 10px 15px;
+    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+    color: white;
+    font-weight: 500;
+}
+
+.projection-body {
+    padding: 15px;
+    background-color: white;
+}
+
+.projection-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+    <h1 style="font-size: 1.95em;">Projection Manager</h1>
+    
+    <!-- Reserved space for alerts with fixed height -->
+    <div id="alert-container" style="min-height: 60px;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+    
+    <div class="row">
+        <!-- Create New Projection Section -->
+        <div class="col-md-6">
+            <div class="projection-section">
+                <h3>Create Flood Projection</h3>
+                <p class="text-muted">Generate flood projection images from DEM files.</p>
+                
+                <form id="create-projection-form" class="mb-4">
+                    <div class="mb-3">
+                        <label class="form-label">DEM File</label>
+                        <div id="dem-list" class="dem-selector">
+                            <!-- DEM list will be populated dynamically -->
+                            <div class="text-center text-muted py-3">
+                                <i class="bi bi-info-circle"></i> Loading DEM files...
+                            </div>
+                        </div>
+                        <div class="form-text">Click on a DEM file to select it for the flood projection.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Flood Event Year</label>
+                        <input type="text" class="form-control" id="flood-year" placeholder="e.g., 2011">
+                        <div class="form-text">Year of the historical flood event.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Flood Event Month</label>
+                        <select class="form-select" id="flood-month">
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Peak Flood Height (meters)</label>
+                        <input type="number" class="form-control" id="flood-height" placeholder="e.g., 4.5" step="0.1" min="0">
+                        <div class="form-text">Maximum water level during the flood event.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Processing Method</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="processing-method" id="method-standard" value="standard">
+                            <label class="form-check-label" for="method-standard">
+                                Standard
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="processing-method" id="method-zerofix" value="zerofix" checked>
+                            <label class="form-check-label" for="method-zerofix">
+                                ZeroFix
+                            </label>
+                        </div>
+                        <div class="form-text">ZeroFix method is recommended for most DEMs.</div>
+                    </div>
+                    
+                    <!-- Water color is now handled by the backend with default values -->
+                    
+                    <button type="submit" class="btn btn-primary w-100" id="generate-projection-btn">Generate Projection</button>
+                    
+                    <div class="processing-indicator" id="processing-indicator">
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%"></div>
+                        </div>
+                        <p class="text-center mt-2">Processing... This may take several minutes.</p>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Manage Projections Section -->
+        <div class="col-md-6">
+            <div class="projection-section">
+                <h3>Manage Projections</h3>
+                <p class="text-muted">View and manage your flood projection files.</p>
+                
+                <div class="d-flex justify-content-end mb-3">
+                    <button class="btn btn-outline-primary btn-sm" id="refresh-projections-btn">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh
+                    </button>
+                </div>
+                
+                <div id="projections-container">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading projections...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load DEM files immediately when page loads
+            function loadDemFiles() {
+                const demList = document.getElementById('dem-list');
+                demList.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-info-circle"></i> Loading DEM files...</div>';
+                
+                fetch('/api/list-dem-files')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success && data.files.length > 0) {
+                            demList.innerHTML = '';
+                            data.files.forEach(file => {
+                                const demItem = document.createElement('div');
+                                demItem.className = 'dem-item';
+                                demItem.dataset.path = file.path;
+                                demItem.textContent = file.name;
+                                demItem.addEventListener('click', function() {
+                                    // Remove selected class from all items
+                                    document.querySelectorAll('.dem-item').forEach(item => {
+                                        item.classList.remove('selected');
+                                    });
+                                    // Add selected class to clicked item
+                                    this.classList.add('selected');
+                                });
+                                demList.appendChild(demItem);
+                            });
+                        } else {
+                            demList.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-exclamation-triangle"></i> No DEM files found</div>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error loading DEM files:', error);
+                        demList.innerHTML = '<div class="text-center text-danger py-3"><i class="bi bi-exclamation-triangle"></i> Error loading DEM files</div>';
+                    });
+            }
+            
+            // Handle form submission
+            const createProjectionForm = document.getElementById('create-projection-form');
+            const processingIndicator = document.getElementById('processing-indicator');
+            
+            createProjectionForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Validate form
+                const floodYear = document.getElementById('flood-year').value;
+                const floodHeight = document.getElementById('flood-height').value;
+                
+                if (!floodYear) {
+                    alert('Please enter a flood event year');
+                    return;
+                }
+                
+                if (!floodHeight) {
+                    alert('Please enter a peak flood height');
+                    return;
+                }
+                
+                // Get form values
+                const floodMonth = document.getElementById('flood-month').value;
+                const processingMethod = document.querySelector('input[name="processing-method"]:checked').value;
+                
+                // Get selected DEM
+                const selectedDemItem = document.querySelector('.dem-item.selected');
+                if (!selectedDemItem) {
+                    alert('Please select a DEM file');
+                    return;
+                }
+                const selectedDem = selectedDemItem.dataset.path;
+                
+                // Show processing indicator
+                processingIndicator.style.display = 'block';
+                document.getElementById('generate-projection-btn').disabled = true;
+                
+                // Prepare request data
+                const requestData = {
+                    dem_source: 'specific_dem',  // Always using specific DEM now
+                    dem_path: selectedDem,
+                    year: floodYear,
+                    month: floodMonth,
+                    height: floodHeight,
+                    method: processingMethod
+                };
+                
+                // Send request to server
+                fetch('/api/generate-projection', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    processingIndicator.style.display = 'none';
+                    document.getElementById('generate-projection-btn').disabled = false;
+                    
+                    if (data.success) {
+                        // Show success message
+                        const alertContainer = document.getElementById('alert-container');
+                        alertContainer.innerHTML = `
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                ${data.message}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        `;
+                        
+                        // Refresh projections list
+                        loadProjections();
+                    } else {
+                        // Show error message
+                        const alertContainer = document.getElementById('alert-container');
+                        alertContainer.innerHTML = `
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                ${data.message}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error generating projection:', error);
+                    processingIndicator.style.display = 'none';
+                    document.getElementById('generate-projection-btn').disabled = false;
+                    
+                    // Show error message
+                    const alertContainer = document.getElementById('alert-container');
+                    alertContainer.innerHTML = `
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            An error occurred while generating the projection.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    `;
+                });
+            });
+            
+            // Load projections
+            function loadProjections() {
+                const projectionsContainer = document.getElementById('projections-container');
+                projectionsContainer.innerHTML = `
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading projections...</p>
+                    </div>
+                `;
+                
+                fetch('/api/list-projections')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success && data.projections.length > 0) {
+                            projectionsContainer.innerHTML = '<div class="projection-list"></div>';
+                            const projectionList = document.querySelector('.projection-list');
+                            
+                            // Sort projections by year (descending) and height (descending)
+                            data.projections.sort((a, b) => {
+                                if (a.year !== b.year) {
+                                    return b.year - a.year;
+                                }
+                                return b.height - a.height;
+                            });
+                            
+                            data.projections.forEach(projection => {
+                                const card = document.createElement('div');
+                                card.className = 'projection-card';
+                                
+                                // Format the display of the projection
+                                const heightDisplay = projection.height ? `(${projection.height}m)` : '';
+                                const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                                const monthName = monthNames[parseInt(projection.month) - 1] || 'Unknown';
+                                
+                                card.innerHTML = `
+                                    <div class="projection-header">
+                                        ${projection.year} ${monthName} Flood ${heightDisplay}
+                                    </div>
+                                    <div class="projection-body">
+                                        <p><strong>Files:</strong> ${projection.files.join(', ')}</p>
+                                        <p><strong>Method:</strong> ${projection.method === 'zerofix' ? 'ZeroFix' : 'Standard'}</p>
+                                        <div class="projection-actions">
+                                            <button class="btn btn-sm btn-outline-primary view-btn" data-projection-id="${projection.id}">
+                                                <i class="bi bi-eye"></i> View
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger delete-btn" data-projection-id="${projection.id}">
+                                                <i class="bi bi-trash"></i> Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                                projectionList.appendChild(card);
+                                
+                                // Add event listeners for view and delete buttons
+                                card.querySelector('.view-btn').addEventListener('click', function() {
+                                    viewProjection(projection.id);
+                                });
+                                
+                                card.querySelector('.delete-btn').addEventListener('click', function() {
+                                    deleteProjection(projection.id);
+                                });
+                            });
+                        } else {
+                            projectionsContainer.innerHTML = `
+                                <div class="text-center py-4">
+                                    <i class="bi bi-info-circle"></i>
+                                    <p>No projections found. Create a new projection to get started.</p>
+                                </div>
+                            `;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error loading projections:', error);
+                        projectionsContainer.innerHTML = `
+                            <div class="text-center text-danger py-4">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <p>Error loading projections.</p>
+                            </div>
+                        `;
+                    });
+            }
+            
+            // View projection
+            function viewProjection(projectionId) {
+                window.location.href = `/flood-projections?projection=${projectionId}`;
+            }
+            
+            // Delete projection
+            function deleteProjection(projectionId) {
+                if (confirm('Are you sure you want to delete this projection? This action cannot be undone.')) {
+                    fetch(`/api/delete-projection/${projectionId}`, {
+                        method: 'DELETE'
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Show success message
+                            const alertContainer = document.getElementById('alert-container');
+                            alertContainer.innerHTML = `
+                                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                    ${data.message}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            `;
+                            
+                            // Refresh projections list
+                            loadProjections();
+                        } else {
+                            // Show error message
+                            const alertContainer = document.getElementById('alert-container');
+                            alertContainer.innerHTML = `
+                                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                    ${data.message}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            `;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error deleting projection:', error);
+                        
+                        // Show error message
+                        const alertContainer = document.getElementById('alert-container');
+                        alertContainer.innerHTML = `
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                An error occurred while deleting the projection.
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        `;
+                    });
+                }
+            }
+            
+            // Refresh projections button
+            document.getElementById('refresh-projections-btn').addEventListener('click', function() {
+                loadProjections();
+            });
+            
+            // Initial load of projections and DEM files
+            loadProjections();
+            loadDemFiles();
+        });
+    </script>
+{% endblock %}

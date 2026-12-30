@@ -1,0 +1,4 @@
+Model,flood_rmse,flood_mae,flood_detection_rate,flood_false_alarm_rate,flood_category_accuracy,num_flood_days
+linear_regression,,,,,,0.0
+random_forest,,,,,,0.0
+xgboost,,,,,,0.0

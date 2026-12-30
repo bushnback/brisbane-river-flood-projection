@@ -1,0 +1,265 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Flood Prediction{% endblock %}
+
+{% block nav_map_active %}{% endblock %}
+{% block nav_settings_active %}{% endblock %}
+{% block nav_mockups_active %}active{% endblock %}
+{% block nav_flood_prediction_active %}active{% endblock %}
+{% block nav_logs_active %}{% endblock %}
+
+{% block page_css %}
+<style>
+    .numbered-section {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        background-color: #0d6efd;
+        color: white;
+        border-radius: 50%;
+        margin-right: 10px;
+        font-weight: bold;
+    }
+    
+    .section-title {
+        font-size: 1.4rem;
+        font-weight: 500;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+    }
+    
+    .prediction-section {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .flood-map {
+        width: 100%;
+        height: 370px;
+        background-color: #e9ecef;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    
+    .flood-stats {
+        display: flex;
+        flex-wrap: wrap;
+        margin-top: 15px;
+    }
+    
+    .stat-item {
+        flex: 1;
+        min-width: 150px;
+        margin-bottom: 10px;
+    }
+    
+    .stat-label {
+        font-weight: 500;
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+    
+    .stat-value {
+        font-weight: 600;
+        font-size: 1.1rem;
+        margin-bottom: 0;
+    }
+    
+    .scenario-card {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        transition: all 0.2s ease;
+    }
+    
+    .scenario-card:hover {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    
+    .scenario-title {
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+    
+    .scenario-detail {
+        font-size: 0.9rem;
+        color: #6c757d;
+        margin-bottom: 5px;
+    }
+    
+    .badge-moderate {
+        background-color: #ffc107;
+        color: #212529;
+    }
+    
+    .badge-major {
+        background-color: #dc3545;
+        color: white;
+    }
+    
+    .badge-historical {
+        background-color: #dc3545;
+        color: white;
+    }
+    
+    .save-btn {
+        background-color: #28a745;
+        border-color: #28a745;
+    }
+    
+    .save-btn:hover {
+        background-color: #218838;
+        border-color: #1e7e34;
+    }
+    
+    .view-map-btn {
+        width: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <!-- Input Parameters Section -->
+        <div class="prediction-section">
+            <div class="section-title">
+                <span class="numbered-section">1</span> Input Parameters
+            </div>
+            
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <label for="riverHeight" class="form-label">River Height (m)</label>
+                    <input type="text" class="form-control" id="riverHeight" placeholder="Enter river height">
+                    <small class="text-muted">Height in meters (same units as DEM)</small>
+                </div>
+                <div class="col-md-6">
+                    <label for="demFile" class="form-label">DEM File</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="demFile" value="Brisbane City 5m LiDAR" readonly>
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"></button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#">Brisbane City 5m LiDAR</a></li>
+                            <li><a class="dropdown-item" href="#">Brisbane 1 Second National DEM</a></li>
+                            <li><a class="dropdown-item" href="#">Ipswich 5m LiDAR</a></li>
+                        </ul>
+                    </div>
+                    <small class="text-muted">Select the Digital Elevation Model to use</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Select Projection Model Section -->
+        <div class="prediction-section">
+            <div class="section-title">
+                <span class="numbered-section">2</span> Select Projection Model
+            </div>
+            
+            <div class="mb-4">
+                <div class="input-group">
+                    <input type="text" class="form-control" value="Standard DEM-based Model" readonly>
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"></button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#">Standard DEM-based Model</a></li>
+                        <li><a class="dropdown-item" href="#">Hydrodynamic Model</a></li>
+                        <li><a class="dropdown-item" href="#">Historical Pattern Model</a></li>
+                    </ul>
+                </div>
+                <small class="text-muted">Select the flood projection model to use for this scenario</small>
+            </div>
+            
+            <button id="generateFloodBtn" class="btn btn-primary w-100">Generate Flood Projection</button>
+        </div>
+        
+        <!-- View Results Section -->
+        <div class="prediction-section">
+            <div class="section-title">
+                <span class="numbered-section">3</span> View Results
+            </div>
+            
+            <div class="flood-map">
+                <img src="{{ url_for('static', filename='img/mock_up_flooded.jpg') }}" alt="Flood Map" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header">
+                    <strong>Flood Statistics</strong>
+                </div>
+                <div class="card-body">
+                    <div class="flood-stats">
+                        <div class="stat-item">
+                            <p class="stat-label">River height:</p>
+                            <p class="stat-value">3.5 m</p>
+                        </div>
+                        <div class="stat-item">
+                            <p class="stat-label">Flooded pixels:</p>
+                            <p class="stat-value">24,892</p>
+                        </div>
+                        <div class="stat-item">
+                            <p class="stat-label">Projected area:</p>
+                            <p class="stat-value">12.45 km²</p>
+                        </div>
+                        <div class="stat-item">
+                            <p class="stat-label">Percentage flooded:</p>
+                            <p class="stat-value">8.3%</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary mt-3 view-map-btn">View on Map</button>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Saved Scenarios Section -->
+        <div class="prediction-section">
+            <h5 class="mb-3">Saved Scenarios</h5>
+            <p class="text-muted mb-4">Previously generated flood scenarios.</p>
+            
+            <div class="scenario-card">
+                <h6 class="scenario-title">Moderate Flood</h6>
+                <p class="scenario-detail">River height: 3.5m at Brisbane City gauge</p>
+                <span class="badge badge-moderate">Moderate</span>
+            </div>
+            
+            <div class="scenario-card">
+                <h6 class="scenario-title">Major Flood</h6>
+                <p class="scenario-detail">River height: 4.5m at Brisbane City gauge</p>
+                <span class="badge badge-major">Major</span>
+            </div>
+            
+            <div class="scenario-card">
+                <h6 class="scenario-title">2011 Flood Equivalent</h6>
+                <p class="scenario-detail">River height: 4.46m at Brisbane City gauge</p>
+                <span class="badge badge-historical">Historical</span>
+            </div>
+            
+            <hr>
+            
+            <h5 class="mb-3">Save Current Scenario</h5>
+            <div class="mb-3">
+                <label for="scenarioName" class="form-label">Scenario Name</label>
+                <input type="text" class="form-control" id="scenarioName" placeholder="Enter scenario name">
+            </div>
+            
+            <button class="btn save-btn w-100">Save Scenario</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('generateFloodBtn').addEventListener('click', function() {
+        // This is just a mockup, so we'll just show an alert
+        showAlert('Flood projection generated successfully!', 'success');
+    });
+</script>
+{% endblock %}

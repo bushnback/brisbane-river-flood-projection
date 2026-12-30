@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Brisbane Flood Visualization{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ now }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}?v={{ now }}">
+    
+    {% block additional_css %}{% endblock %}
+    
+    <style>
+        /* Common admin page styles */
+        .dem-card {
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+        .dem-card:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .settings-section {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            background-color: #f8f9fa;
+        }
+        
+        /* Navbar styling */
+        .navbar {
+            padding-top: 0;
+            padding-bottom: 0;
+            min-height: 40px;
+            height: 40px;
+            background-color: #333333 !important; /* Dark grey header */
+        }
+        
+        .navbar-brand {
+            padding-top: 0;
+            padding-bottom: 0;
+            font-size: 2.25rem; /* 50% larger than original 1.5rem */
+            color: white !important;
+        }
+        
+        .nav-link {
+            padding-top: 0.25rem;
+            padding-bottom: 0.25rem;
+            font-size: 0.9rem; /* Smaller menu items */
+            color: rgba(255, 255, 255, 0.85) !important; /* White text for menu items */
+        }
+        
+        .nav-link:hover {
+            color: white !important;
+        }
+        
+        /* Tab styling */
+        .nav-tabs .nav-link {
+            color: #000 !important;
+            font-weight: normal;
+        }
+        .nav-tabs .nav-link.active {
+            background-color: #0d6efd;
+            color: white !important;
+            font-weight: bold;
+            border-color: #0d6efd;
+        }
+        
+        /* Dropdown styling */
+        .dropdown-menu {
+            border-radius: 0.25rem;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            border: none;
+            padding: 0.5rem 0;
+        }
+        
+        .dropdown-item {
+            padding: 0.5rem 1.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .dropdown-item:hover, .dropdown-item:focus, .dropdown-item.active {
+            background-color: #0d6efd;
+            color: white;
+        }
+        
+        .nav-item.dropdown:hover .dropdown-menu {
+            display: block;
+        }
+    </style>
+    
+    {% block page_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">Brisbane Flood Visualization</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-center" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link {% block nav_map_active %}{% endblock %}" href="/">Map</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% block nav_river_height_prediction_active %}{% endblock %}" href="/river-height-prediction">River Height Prediction</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% block nav_flood_projections_active %}{% endblock %}" href="/flood-projections">Flood Projections</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% block nav_settings_active %}{% endblock %}" href="/settings">Settings</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% block nav_mockups_active %}{% endblock %}" href="#" id="mockupsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Mock ups
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="mockupsDropdown">
+                            <li><a class="dropdown-item {% block nav_river_height_active %}{% endblock %}" href="/mockups/river-height-prediction">River Height Prediction</a></li>
+                            <li><a class="dropdown-item {% block nav_flood_prediction_active %}{% endblock %}" href="/mockups/flood-prediction">Flood Prediction</a></li>
+                            <!-- Additional mockup pages can be added here -->
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% block nav_logs_active %}{% endblock %}" href="/logs">Logs</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Reserved space for alerts with fixed height -->
+        <div id="alert-container" style="min-height: 60px;">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+        
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer py-2 bg-light" style="margin-top: 2rem;">
+        <div class="container text-center">
+            <span class="text-muted small">Brisbane Flood Visualization &copy; 2025</span>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Common utility functions -->
+    <script>
+        // Show alert function that can be used by all admin pages
+        function showAlert(message, type = 'info') {
+            const alertContainer = document.getElementById('alert-container');
+            const alertHtml = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+            alertContainer.innerHTML = alertHtml;
+            
+            // Auto-dismiss after 5 seconds
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 5000);
+        }
+        
+        // Initialize all dropdowns
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize all dropdowns
+            var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'));
+            var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+                return new bootstrap.Dropdown(dropdownToggleEl);
+            });
+            
+            // Add hover functionality for desktop
+            const dropdownItems = document.querySelectorAll('.nav-item.dropdown');
+            dropdownItems.forEach(item => {
+                item.addEventListener('mouseenter', function() {
+                    if (window.innerWidth >= 992) { // Only on desktop
+                        const dropdown = new bootstrap.Dropdown(this.querySelector('.dropdown-toggle'));
+                        dropdown.show();
+                    }
+                });
+                
+                item.addEventListener('mouseleave', function() {
+                    if (window.innerWidth >= 992) { // Only on desktop
+                        const dropdown = bootstrap.Dropdown.getInstance(this.querySelector('.dropdown-toggle'));
+                        if (dropdown) {
+                            dropdown.hide();
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,49 @@
+=== BRISBANE RIVER FLOOD PREDICTION MODEL RECOMMENDATION ===
+
+RECOMMENDATIONS BASED ON FLOOD PERFORMANCE
+
+Best Model for Flood Prediction: Linear Regression
+Configuration:
+  Date Range: post_dam
+  Flood Weight Factor: 1
+  Data File Option: filled
+  Base Features: ['tide_height', 'Savages_Level', 'Bremer_Level', 'Lockyer_Level', 'Savages_Level_lag_2', 'Bremer_Level_lag_3', 'Lockyer_Level_lag_1']
+
+Performance Metrics:
+  Flood R²: 0.8318
+  Flood RMSE: 0.2491
+  Overall R²: 0.9850
+  Weighted R²: 0.8806057611066542
+
+DETAILED RECOMMENDATIONS BY MODEL TYPE
+
+Linear Regression:
+  Best for Flood Prediction:
+    Configuration: post_dam, Weight=1, Features=['tide_height', 'Savages_Level', 'Bremer_Level', 'Lockyer_Level', 'Savages_Level_lag_2', 'Bremer_Level_lag_3', 'Lockyer_Level_lag_1']
+    Flood R²: 0.8318
+    Overall R²: 0.9850
+  Best Overall:
+    Configuration: modern, Weight=1, Features=['tide_height']
+    Overall R²: 0.9976
+    Flood R²: No flood data available
+
+Random Forest:
+  Best for Flood Prediction:
+    Configuration: post_dam, Weight=5, Features=['tide_height', 'Savages_Level', 'Bremer_Level', 'Savages_Normalized', 'Bremer_Normalized']
+    Flood R²: 0.3174
+    Overall R²: 0.8105
+  Best Overall:
+    Configuration: modern, Weight=1, Features=['tide_height']
+    Overall R²: 1.0000
+    Flood R²: No flood data available
+
+Xgboost:
+  Best for Flood Prediction:
+    Configuration: full, Weight=1, Features=['tide_height', 'Savages_Level', 'Bremer_Level', 'Lockyer_Level', 'Wivenhoe_Level', 'Rainfall3Day', 'API', 'Savages_Level_lag_2', 'Bremer_Level_lag_3']
+    Flood R²: -0.7180
+    Overall R²: 0.6560
+  Best Overall:
+    Configuration: modern, Weight=1, Features=['tide_height']
+    Overall R²: 0.9966
+    Flood R²: No flood data available
+

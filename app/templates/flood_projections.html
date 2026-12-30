@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flood Projections</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Custom CSS with version parameter to prevent caching -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ now }}">
+    <style>
+        /* Custom styles for the application */
+        body {
+            padding: 0;
+            margin: 0;
+        }
+        
+        #map {
+            height: calc(100vh - 40px);
+            width: 100%;
+            z-index: 0; /* Base z-index for the map */
+        }
+        
+        /* Use Leaflet's default z-index values for map elements */
+        /* This allows Leaflet to manage its own layer stacking */
+        
+        .navbar {
+            padding-top: 0;
+            padding-bottom: 0;
+            min-height: 40px;
+            height: 40px;
+            background-color: #333333 !important; /* Dark grey header */
+        }
+        
+        .navbar-brand {
+            padding-top: 0;
+            padding-bottom: 0;
+            font-size: 2.25rem; /* 50% larger than original 1.5rem */
+            color: white !important;
+        }
+        
+        .nav-link {
+            padding-top: 0.25rem;
+            padding-bottom: 0.25rem;
+            font-size: 0.9rem; /* Smaller menu items */
+            color: rgba(255, 255, 255, 0.85) !important; /* White text for menu items */
+        }
+        
+        .nav-link:hover {
+            color: white !important;
+        }
+        
+        /* Center the search container at the top */
+        .search-container {
+            position: absolute;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+            width: 300px;
+            margin-bottom: 0;
+        }
+        
+        /* Search button styling - small icon button */
+        #search-btn {
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            color: white;
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+        
+        #search-btn:hover {
+            background-color: #0b5ed7;
+            border-color: #0b5ed7;
+        }
+        
+        #address-search {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+            border-right: none;
+        }
+        
+        /* Position control panel on the left, but lower down */
+        .control-panel {
+            position: absolute;
+            top: 120px; /* Lower position to avoid zoom controls */
+            left: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+            width: 300px;
+        }
+        
+        /* Info Panel - positioned at bottom right */
+        .info-panel {
+            position: absolute;
+            bottom: 50px; /* 20px higher than before */
+            right: 20px; /* 10px more to the left */
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+            width: 300px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        /* Historical flood events panel - positioned on the right side */
+        .historical-events-panel {
+            position: absolute;
+            top: 170px; /* Moved down by ~2cm (approx 70px more) */
+            right: 50px; /* Increased right padding */
+            z-index: 390; /* Use a standard z-index value that won't conflict with Leaflet */
+            width: 350px; /* Increased width by ~10% */
+            pointer-events: none; /* Allow clicking through the panel container */
+        }
+        
+        /* Panel title styling */
+        .historical-events-panel h5 {
+            color: white;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+            margin-bottom: 15px;
+            pointer-events: none;
+            font-size: 1.95em; /* Increased by another 30% */
+            font-weight: 600;
+            text-align: center;
+        }
+        
+        /* Image type toggle switch styling */
+        .image-type-toggle {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 10px;
+            pointer-events: auto;
+            background-color: transparent;
+            padding: 3px 6px;
+            border-radius: 5px;
+            font-size: 0.8em;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 36px;
+            height: 18px;
+            margin: 0 6px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .toggle-slider {
+            background-color: #2196F3;
+        }
+        
+        input:checked + .toggle-slider:before {
+            transform: translateX(18px);
+        }
+        
+        .toggle-label {
+            font-size: 0.75em;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.8);
+            text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Historical flood events styling */
+        .historical-floods {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .historical-flood-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            border: none;
+            overflow: hidden;
+            pointer-events: auto; /* Make cards clickable */
+            position: relative; /* For z-index to work */
+            z-index: 400; /* Use a more standard z-index value that won't conflict with Leaflet */
+        }
+        
+        .historical-flood-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+        
+        .historical-flood-card.active {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        }
+        
+        /* Card color variations - ordered by decreasing severity */
+        .historical-flood-card[data-flood-year="1841"] {
+            background-color: rgba(155, 89, 182, 0.8); /* Bright Purple */
+            background-image: linear-gradient(135deg, rgba(155, 89, 182, 0.85), rgba(142, 68, 173, 0.85));
+        }
+        
+        .historical-flood-card[data-flood-year="1893"] {
+            background-color: rgba(91, 71, 148, 0.8); /* Darker Purple */
+            background-image: linear-gradient(135deg, rgba(91, 71, 148, 0.85), rgba(65, 50, 107, 0.85));
+        }
+        
+        .historical-flood-card[data-flood-year="1974"] {
+            background-color: rgba(52, 152, 219, 0.8); /* Bright Blue */
+            background-image: linear-gradient(135deg, rgba(52, 152, 219, 0.85), rgba(41, 128, 185, 0.85));
+        }
+        
+        .historical-flood-card[data-flood-year="2011"] {
+            background-color: rgba(106, 137, 204, 0.8); /* Steel Blue */
+            background-image: linear-gradient(135deg, rgba(106, 137, 204, 0.85), rgba(84, 109, 163, 0.85));
+        }
+        
+        .historical-flood-card[data-flood-year="2022"] {
+            background-color: rgba(52, 73, 94, 0.8); /* Dark Blue-Gray */
+            background-image: linear-gradient(135deg, rgba(52, 73, 94, 0.85), rgba(44, 62, 80, 0.85));
+        }
+        
+        /* Card content styling */
+        .historical-flood-card .card-body {
+            padding: 15px;
+        }
+        
+        .historical-flood-card .card-title {
+            color: white;
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        .historical-flood-card .card-text {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+        
+        .historical-flood-card .peak-height {
+            font-weight: 600;
+            font-size: 1rem;
+            color: white;
+            display: inline-block;
+            padding: 3px 8px;
+            background-color: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">Brisbane Flood Visualization</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-center" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Map</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/river-height-prediction">River Height Prediction</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/flood-projections">Flood Projections</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/settings">Settings</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="mockupsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Mock ups
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="mockupsDropdown">
+                            <li><a class="dropdown-item" href="/mockups/river-height-prediction">River Height Prediction</a></li>
+                            <li><a class="dropdown-item" href="/mockups/flood-prediction">Flood Prediction</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/logs">Logs</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <!-- Map Container -->
+        <div id="map"></div>
+        
+        <!-- Search Container -->
+        <div class="search-container">
+            <div class="input-group">
+                <input type="text" class="form-control" id="address-search" placeholder="Search location...">
+                <button class="btn" id="search-btn" type="button">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Hidden form elements for JavaScript functionality -->
+        <div style="display: none;">
+            <input type="range" id="flood-level-slider" min="0" max="20" value="0" step="0.5">
+            <span id="flood-level-value">0 m</span>
+            <select id="dem-selector">
+                <option value="">Select a DEM...</option>
+                {% for dem in dems %}
+                <option value="{{ dem.id }}">{{ dem.display_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <!-- Historical Flood Events Panel (Right Side) -->
+        <div class="historical-events-panel">
+            <h5>Historical Flood Events</h5>
+            
+            <div class="historical-floods">
+                <div class="card historical-flood-card" data-flood-year="1841" data-flood-height="8.43">
+                    <div class="card-body">
+                        <h6 class="card-title">January 1841</h6>
+                        <div class="peak-height">8.43m</div>
+                        <p class="card-text">Highest recorded flood level at the Port Office gauge.</p>
+                    </div>
+                </div>
+                
+                <div class="card historical-flood-card" data-flood-year="1893" data-flood-height="8.35">
+                    <div class="card-body">
+                        <h6 class="card-title">February 1893</h6>
+                        <div class="peak-height">8.35m</div>
+                        <p class="card-text">First and highest flood of three major floods in February 1893.</p>
+                    </div>
+                </div>
+                
+                <div class="card historical-flood-card" data-flood-year="1974" data-flood-height="5.45">
+                    <div class="card-body">
+                        <h6 class="card-title">January 1974</h6>
+                        <div class="peak-height">5.45m</div>
+                        <p class="card-text">Caused by Cyclone Wanda; significant damage across Brisbane.</p>
+                    </div>
+                </div>
+                
+                <div class="card historical-flood-card" data-flood-year="2011" data-flood-height="4.46">
+                    <div class="card-body">
+                        <h6 class="card-title">January 2011</h6>
+                        <div class="peak-height">4.46m</div>
+                        <p class="card-text">Resulted from prolonged rainfall; extensive flooding in Brisbane.</p>
+                    </div>
+                </div>
+                
+                <div class="card historical-flood-card" data-flood-year="2022" data-flood-height="3.85">
+                    <div class="card-body">
+                        <h6 class="card-title">February 2022</h6>
+                        <div class="peak-height">3.85m</div>
+                        <p class="card-text">Major flooding event impacting Brisbane and surrounding areas.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Image Type Toggle Switch -->
+            <div class="image-type-toggle">
+                <span class="toggle-label">Standard</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="image-type-toggle" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">ZeroFix</span>
+            </div>
+        </div>
+        
+        <!-- Hidden element to store info content for JavaScript functionality -->
+        <div id="info-content" style="display: none;"></div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer py-2 bg-light" style="position: absolute; bottom: 0; width: 100%; height: 30px; line-height: 30px; z-index: 1000;">
+        <div class="container text-center">
+            <span class="text-muted small">Brisbane Flood Visualization &copy; 2025</span>
+        </div>
+    </footer>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- GeoRaster for GeoTIFF support -->
+    <script src="https://unpkg.com/geotiff@2.0.4/dist/geotiff.js"></script>
+    <script src="https://unpkg.com/georaster@1.5.6/dist/georaster.browser.bundle.min.js"></script>
+    <script src="https://unpkg.com/chroma-js@2.4.2/chroma.min.js"></script>
+    <script src="https://unpkg.com/georaster-layer-for-leaflet@1.0.0/dist/georaster-layer-for-leaflet.min.js"></script>
+    <!-- Bootstrap JS Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/webp-handler.js') }}?v={{ now }}"></script>
+    <script src="{{ url_for('static', filename='js/flood-projections.js') }}?v={{ now }}"></script>
+</body>
+</html>

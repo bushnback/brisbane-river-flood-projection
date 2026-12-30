@@ -1,0 +1,97 @@
+/**
+ * Projection Manager Styles
+ * Part of the Brisbane Flood Visualization project
+ */
+
+/* DEM Selection Styles */
+.dem-container {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.dem-item {
+    padding: 0.5rem;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.dem-item:hover {
+    background-color: #f8f9fa;
+}
+
+.dem-item.selected {
+    background-color: #e2f0ff;
+    border-left: 3px solid #0d6efd;
+    font-weight: 500;
+}
+
+/* Processing Indicator */
+#processing-indicator {
+    display: none;
+    margin-top: 1rem;
+    text-align: center;
+}
+
+/* Projection List Styles */
+.projection-list {
+    margin-top: 1rem;
+}
+
+.projection-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.projection-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+    padding: 0.75rem 1rem;
+}
+
+.card-footer {
+    background-color: #f8f9fa;
+    border-top: 1px solid #dee2e6;
+}
+
+/* Color Picker Styles */
+.color-picker-container {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.color-preview {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid #dee2e6;
+}
+
+/* Alert Container */
+#alert-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1050;
+    max-width: 350px;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .card-footer {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .card-footer .btn {
+        width: 100%;
+    }
+}

@@ -1,0 +1,1 @@
+{"train_r2": 0.9225429253442656, "test_r2": 0.9683675321395943, "feature_count": 8, "features": ["API", "Rainfall3Day", "Bremer_Level", "Lockyer_Level", "Savages_Level", "Savages_Level_lag_2", "tide_height", "Savages_Discharge"]}
